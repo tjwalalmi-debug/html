@@ -1,0 +1,262 @@
+<!DOCTYPE html>  <html lang="ar" dir="rtl">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<title>📅 الجدول الأسبوعي الذكي</title>  
+<style>  
+  body {  
+    font-family: "Cairo", sans-serif;  
+    background-color: #f4f7f9;  
+    direction: rtl;  
+    text-align: center;  
+    padding: 20px;  
+    margin: 0;  
+  }  h1 {
+color: #00796b;
+margin-bottom: 15px;
+}
+
+#setup {
+display: flex;
+justify-content: center;
+align-items: center;
+gap: 12px;
+flex-wrap: wrap;
+margin-bottom: 20px;
+}
+
+input[type="number"] {
+width: 110px;
+padding: 10px;
+font-size: 16px;
+border: 1.5px solid #00796b;
+border-radius: 12px;
+outline: none;
+transition: all 0.3s;
+text-align: center;
+}
+
+input[type="number"]:focus {
+border-color: #004d40;
+box-shadow: 0 0 6px #004d40;
+}
+
+button {
+background: #00796b;
+color: white;
+border: none;
+padding: 10px 18px;
+cursor: pointer;
+border-radius: 10px;
+font-size: 16px;
+transition: background 0.3s;
+}
+
+button:hover {
+background: #004d40;
+}
+
+table {
+border-collapse: collapse;
+margin: 20px auto;
+width: 95%;
+background: white;
+box-shadow: 0 0 8px rgba(0,0,0,0.1);
+border-radius: 10px;
+overflow: hidden;
+}
+
+th, td {
+border: 1px solid #ccc;
+padding: 6px;
+text-align: center;
+font-size: 14px;
+}
+
+th {
+background-color: #004d40;
+color: white;
+}
+
+td {
+min-width: 90px;
+height: 40px;
+font-weight: bold;
+}
+
+h3, h4 {
+color: #004d40;
+margin-top: 30px;
+}
+
+@media (max-width: 768px) {
+table {
+width: 100%;
+font-size: 13px;
+}
+input[type="number"] {
+width: 90px;
+font-size: 14px;
+}
+button {
+font-size: 14px;
+padding: 8px 14px;
+}
+}
+</style>
+
+</head>  
+<body>  <h1>📅 الجدول الأسبوعي الذكي لتوزيع العمال على الفصول</h1>  <div id="setup">  
+  <input type="number" id="classCount" min="1" value="3" placeholder="عدد الفصول">  
+  <input type="number" id="workerCount" min="1" value="4" placeholder="عدد العمال">  
+  <button onclick="createInputTable()">التالي ➤</button>  
+</div>  <div id="hoursTable"></div>  
+<div id="schedule"></div>  
+<div id="workerSchedules"></div>  <script>  
+let classes = [];  
+let workers = [];  
+let hoursData = {};  
+let workerColors = {};  
+  
+function randomColor() {  
+  const colors = [  
+    "#FFB6C1","#FFD700","#ADFF2F","#87CEFA","#FF7F50",  
+    "#DDA0DD","#98FB98","#FFA07A","#AFEEEE","#D8BFD8"  
+  ];  
+  return colors[Math.floor(Math.random() * colors.length)];  
+}  
+  
+function createInputTable() {  
+  const classCount = parseInt(document.getElementById("classCount").value);  
+  const workerCount = parseInt(document.getElementById("workerCount").value);  
+  
+  classes = Array.from({length: classCount}, (_, i) => `الفصل ${i+1}`);  
+  workers = Array.from({length: workerCount}, (_, i) => `العامل ${i+1}`);  
+  
+  workerColors = {};  
+  workers.forEach(w => workerColors[w] = randomColor());  
+  
+  let html = `<h3>تحديد عدد الساعات لكل عامل في كل فصل</h3>`;  
+  html += `<table><tr><th>العامل \\ الفصل</th>`;  
+  classes.forEach(c => html += `<th>${c}</th>`);  
+  html += `</tr>`;  
+  
+  workers.forEach(w => {  
+    html += `<tr><th style="background:${workerColors[w]};color:#000">${w}</th>`;  
+    classes.forEach(c => {  
+      html += `<td><input type="number" min="0" max="22" value="0" id="${w}_${c}"></td>`;  
+    });  
+    html += `</tr>`;  
+  });  
+  
+  html += `</table><button onclick="generateSchedule()">توزيع الحصص 🔄</button>`;  
+  document.getElementById("hoursTable").innerHTML = html;  
+}  
+  
+function generateSchedule() {  
+  hoursData = {};  
+  workers.forEach(w => {  
+    hoursData[w] = {};  
+    classes.forEach(c => {  
+      hoursData[w][c] = parseInt(document.getElementById(`${w}_${c}`).value);  
+    });  
+  });  
+  
+  const days = ["الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];  
+  const hours = {  
+    "الاثنين": ["8-10","10-12","12-14"],  
+    "الثلاثاء": ["8-10","10-12","12-14"],  
+    "الأربعاء": ["8-10","10-12","12-14"],  
+    "الخميس": ["8-10","10-12","12-14"],  
+    "الجمعة": ["8-10","10-12"],  
+    "السبت": ["8-10","10-12"]  
+  };  
+  
+  let schedule = {};  
+  days.forEach(day => {  
+    schedule[day] = {};  
+    hours[day].forEach(h => {  
+      schedule[day][h] = {};  
+      classes.forEach(cls => schedule[day][h][cls] = "");  
+    });  
+  });  
+  
+  let remaining = JSON.parse(JSON.stringify(hoursData));  
+  let dailyTeaching = {};  
+  
+  days.forEach(day => {  
+    dailyTeaching[day] = {};  
+    workers.forEach(w => dailyTeaching[day][w] = []);  
+  
+    hours[day].forEach(hour => {  
+      let shuffledClasses = classes.sort(() => Math.random() - 0.5);  
+      shuffledClasses.forEach(cls => {  
+        let available = workers.filter(w => remaining[w][cls] > 0);  
+  
+        available = available.filter(w => {  
+          if (dailyTeaching[day][w].includes(cls)) return false;  
+          const busy = Object.values(schedule[day][hour]).includes(w);  
+          if (busy) return false;  
+          return true;  
+        });  
+  
+        if (available.length > 0) {  
+          available.sort((a,b) => {  
+            const daysWorkedA = Object.values(dailyTeaching).filter(d => d[a].length>0).length;  
+            const daysWorkedB = Object.values(dailyTeaching).filter(d => d[b].length>0).length;  
+            return daysWorkedA - daysWorkedB;  
+          });  
+  
+          const chosen = available[0];  
+          schedule[day][hour][cls] = chosen;  
+          remaining[chosen][cls] -= 2;  
+          dailyTeaching[day][chosen].push(cls);  
+        }  
+      });  
+    });  
+  });  
+  
+  let html = `<h3>📋 الجدول الأسبوعي الكلي</h3>`;  
+  html += `<table><tr><th>اليوم / الوقت</th>`;  
+  classes.forEach(c => html += `<th>${c}</th>`);  
+  html += `</tr>`;  
+  
+  days.forEach(day => {  
+    html += `<tr><th colspan="${classes.length+1}" style="background:#00796b;color:white">${day}</th></tr>`;  
+    hours[day].forEach(hour => {  
+      html += `<tr><td>${hour}</td>`;  
+      classes.forEach(cls => {  
+        const w = schedule[day][hour][cls];  
+        const bg = w ? workerColors[w] : "#fff";  
+        html += `<td style="background:${bg};">${w || ""}</td>`;  
+      });  
+      html += `</tr>`;  
+    });  
+  });  
+  html += `</table>`;  
+  document.getElementById("schedule").innerHTML = html;  
+  
+  let workersHtml = `<h3>📋 جداول العمال الأسبوعية</h3>`;  
+  workers.forEach(w => {  
+    let hasClasses = false;  
+    let tableHtml = `<h4 style="color:${workerColors[w]}">${w}</h4><table class="worker-table"><tr><th>اليوم / الساعة</th><th>الفصل</th></tr>`;  
+  
+    days.forEach(day => {  
+      hours[day].forEach(hour => {  
+        classes.forEach(cls => {  
+          if(schedule[day][hour][cls] === w){  
+            hasClasses = true;  
+            tableHtml += `<tr><td>${day} ${hour}</td><td>${cls}</td></tr>`;  
+          }  
+        });  
+      });  
+    });  
+  
+    tableHtml += `</table>`;  
+    if(hasClasses) workersHtml += tableHtml;  
+  });  
+  
+  document.getElementById("workerSchedules").innerHTML = workersHtml;  
+}  
+</script>  </body>  
+</html>
